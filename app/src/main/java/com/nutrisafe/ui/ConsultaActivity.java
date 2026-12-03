@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -23,7 +24,7 @@ public class ConsultaActivity extends AppCompatActivity {
     public static final String EXTRA_CODIGO = "codigo";
 
     private ConsultaViewModel viewModel;
-    private EditText etCodigo;
+    private EditText etCodigo, etGramos;
     private ProgressBar pbCargando;
     private TextView tvMensaje, tvNivel, tvMotivo, tvNombre, tvMarca,
             tvNutricion, tvAlergenos, tvTrazas, tvIngredientes;
@@ -36,6 +37,7 @@ public class ConsultaActivity extends AppCompatActivity {
         setContentView(R.layout.activity_consulta);
 
         etCodigo = findViewById(R.id.etCodigo);
+        etGramos = findViewById(R.id.etGramos);
         pbCargando = findViewById(R.id.pbCargando);
         tvMensaje = findViewById(R.id.tvMensaje);
         llProducto = findViewById(R.id.llProducto);
@@ -64,11 +66,31 @@ public class ConsultaActivity extends AppCompatActivity {
             }
             viewModel.buscar(codigo);
         });
+        findViewById(R.id.btnAnadir).setOnClickListener(v -> anadirAlDiario());
 
         String codigoRecibido = getIntent().getStringExtra(EXTRA_CODIGO);
         if (codigoRecibido != null && savedInstanceState == null) {
             etCodigo.setText(codigoRecibido);
             viewModel.buscar(codigoRecibido);
+        }
+    }
+
+    private void anadirAlDiario() {
+        double gramos;
+        try {
+            gramos = Double.parseDouble(etGramos.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Escribe los gramos", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (gramos <= 0 || gramos > 5000) {
+            Toast.makeText(this, "Los gramos deben estar entre 1 y 5000", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (viewModel.anadirAlDiario(gramos)) {
+            Toast.makeText(this, "Añadido al diario", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Este producto no tiene dato de energía", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -103,8 +125,12 @@ public class ConsultaActivity extends AppCompatActivity {
 
         tvNombre.setText(a.nombre != null ? a.nombre : "Sin nombre");
         tvMarca.setText(a.marca != null ? a.marca : "");
-        tvNutricion.setText("Energía: " + formatear(a.kcal100g, "kcal")
-                + "\nAzúcares: " + formatear(a.azucares100g, "g") + " (por 100 g)");
+        tvNutricion.setText("Por 100 g"
+                + "\nEnergía: " + formatear(a.kcal100g, "kcal")
+                + "\nAzúcares: " + formatear(a.azucares100g, "g")
+                + "\nProteínas: " + formatear(a.proteinas100g, "g")
+                + "\nHidratos: " + formatear(a.carbohidratos100g, "g")
+                + "\nGrasas: " + formatear(a.grasas100g, "g"));
         tvAlergenos.setText("Alérgenos: " + limpiar(a.alergenos));
         tvTrazas.setText("Trazas: " + limpiar(a.trazas));
         tvIngredientes.setText(a.ingredientes != null && !a.ingredientes.isEmpty()

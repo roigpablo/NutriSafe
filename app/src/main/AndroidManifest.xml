@@ -14,7 +14,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.NutriSafe">
 
-
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -40,13 +39,16 @@
             android:name=".ui.AvisoActivity"
             android:exported="false" />
 
-
         <activity
             android:name=".ui.BusquedaActivity"
             android:exported="false" />
 
         <activity
             android:name=".ui.UmbralesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.DiarioActivity"
             android:exported="false" />
 
     </application>

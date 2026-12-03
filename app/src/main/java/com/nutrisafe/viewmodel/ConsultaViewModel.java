@@ -11,18 +11,26 @@ import androidx.lifecycle.MutableLiveData;
 import com.nutrisafe.data.ProductoRepository;
 import com.nutrisafe.data.local.Alimento;
 import com.nutrisafe.data.local.AppDatabase;
+import com.nutrisafe.data.local.ConsumoDao;
+import com.nutrisafe.data.local.ConsumoDiario;
 import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
 import com.nutrisafe.domain.Evaluacion;
+import com.nutrisafe.domain.Porciones;
 import com.nutrisafe.domain.SemaforoService;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class ConsultaViewModel extends AndroidViewModel {
 
     private final ProductoRepository repositorio;
+    private final ConsumoDao consumoDao;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final LiveData<Usuario> perfil;
     private final LiveData<UmbralUsuario> umbral;
     private final MutableLiveData<Alimento> alimento = new MutableLiveData<>();
@@ -34,6 +42,7 @@ public class ConsultaViewModel extends AndroidViewModel {
         super(application);
         repositorio = new ProductoRepository(application);
         AppDatabase db = AppDatabase.getInstance(application);
+        consumoDao = db.consumoDao();
         perfil = db.usuarioDao().observarPerfil();
         umbral = db.umbralDao().observar();
 
@@ -82,6 +91,24 @@ public class ConsultaViewModel extends AndroidViewModel {
                 mensaje.setValue(texto);
             }
         });
+    }
+
+    public boolean anadirAlDiario(double gramos) {
+        Alimento a = alimento.getValue();
+        if (a == null || a.kcal100g == null) {
+            return false;
+        }
+        ConsumoDiario consumo = new ConsumoDiario();
+        consumo.codigoBarras = a.codigoBarras;
+        consumo.nombre = a.nombre;
+        consumo.gramos = gramos;
+        consumo.kcal = Porciones.cantidad(a.kcal100g, gramos);
+        consumo.proteinas = Porciones.cantidad(a.proteinas100g, gramos);
+        consumo.hidratos = Porciones.cantidad(a.carbohidratos100g, gramos);
+        consumo.grasas = Porciones.cantidad(a.grasas100g, gramos);
+        consumo.fecha = LocalDate.now().toString();
+        executor.execute(() -> consumoDao.insertar(consumo));
+        return true;
     }
 
     private void recalcular() {
