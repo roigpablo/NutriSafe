@@ -51,6 +51,14 @@
             android:name=".ui.DiarioActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.PlanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.CompraActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
