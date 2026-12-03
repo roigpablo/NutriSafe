@@ -9,14 +9,16 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class},
-        version = 3, exportSchema = false)
+@Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class,
+        ItemPlan.class, CompraMarcada.class},
+        version = 4, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UsuarioDao usuarioDao();
     public abstract AlimentoDao alimentoDao();
     public abstract UmbralDao umbralDao();
     public abstract ConsumoDao consumoDao();
+    public abstract PlanDao planDao();
 
     private static final Migration MIGRACION_1_2 = new Migration(1, 2) {
         @Override
@@ -49,6 +51,24 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRACION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_plan` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`dia` INTEGER NOT NULL, "
+                    + "`comida` INTEGER NOT NULL, "
+                    + "`codigoBarras` TEXT NOT NULL, "
+                    + "`nombre` TEXT, "
+                    + "`gramos` REAL NOT NULL, "
+                    + "`kcal` REAL NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `compra_marcada` ("
+                    + "`codigoBarras` TEXT NOT NULL, "
+                    + "`comprado` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`codigoBarras`))");
+        }
+    };
+
     private static volatile AppDatabase instancia;
 
     public static AppDatabase getInstance(Context context) {
@@ -59,7 +79,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     AppDatabase.class,
                                     "nutrisafe.db")
-                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                             .build();
                 }
             }

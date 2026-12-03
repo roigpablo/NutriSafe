@@ -13,6 +13,8 @@ import com.nutrisafe.data.local.Alimento;
 import com.nutrisafe.data.local.AppDatabase;
 import com.nutrisafe.data.local.ConsumoDao;
 import com.nutrisafe.data.local.ConsumoDiario;
+import com.nutrisafe.data.local.ItemPlan;
+import com.nutrisafe.data.local.PlanDao;
 import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
 import com.nutrisafe.domain.Evaluacion;
@@ -30,6 +32,7 @@ public class ConsultaViewModel extends AndroidViewModel {
 
     private final ProductoRepository repositorio;
     private final ConsumoDao consumoDao;
+    private final PlanDao planDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final LiveData<Usuario> perfil;
     private final LiveData<UmbralUsuario> umbral;
@@ -43,6 +46,7 @@ public class ConsultaViewModel extends AndroidViewModel {
         repositorio = new ProductoRepository(application);
         AppDatabase db = AppDatabase.getInstance(application);
         consumoDao = db.consumoDao();
+        planDao = db.planDao();
         perfil = db.usuarioDao().observarPerfil();
         umbral = db.umbralDao().observar();
 
@@ -108,6 +112,22 @@ public class ConsultaViewModel extends AndroidViewModel {
         consumo.grasas = Porciones.cantidad(a.grasas100g, gramos);
         consumo.fecha = LocalDate.now().toString();
         executor.execute(() -> consumoDao.insertar(consumo));
+        return true;
+    }
+
+    public boolean anadirAlPlan(double gramos, int dia, int comida) {
+        Alimento a = alimento.getValue();
+        if (a == null) {
+            return false;
+        }
+        ItemPlan item = new ItemPlan();
+        item.dia = dia;
+        item.comida = comida;
+        item.codigoBarras = a.codigoBarras;
+        item.nombre = a.nombre;
+        item.gramos = gramos;
+        item.kcal = Porciones.cantidad(a.kcal100g, gramos);
+        executor.execute(() -> planDao.insertar(item));
         return true;
     }
 
