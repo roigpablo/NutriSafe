@@ -10,6 +10,7 @@ import com.nutrisafe.ui.AvisoActivity;
 import com.nutrisafe.ui.BusquedaActivity;
 import com.nutrisafe.ui.ConsultaActivity;
 import com.nutrisafe.ui.PerfilActivity;
+import com.nutrisafe.ui.UmbralesActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -33,6 +34,9 @@ public class MainActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, BusquedaActivity.class)));
         findViewById(R.id.btnPerfil).setOnClickListener(
                 v -> startActivity(new Intent(this, PerfilActivity.class)));
+        findViewById(R.id.btnUmbrales).setOnClickListener(
+                v -> startActivity(new Intent(this, UmbralesActivity.class)));
+
         findViewById(R.id.btnAcerca).setOnClickListener(
                 v -> startActivity(new Intent(this, AcercaActivity.class)));
     }

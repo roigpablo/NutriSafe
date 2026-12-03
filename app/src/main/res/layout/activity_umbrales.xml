@@ -1,7 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-             android:orientation="vertical"
-             android:layout_width="match_parent"
-             android:layout_height="match_parent">
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
 
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Umbrales de azúcar"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="16dp"
+        android:text="Azúcares por 100 g de producto. Hasta el primer valor el semáforo es verde, hasta el segundo ámbar y por encima rojo. Son valores orientativos: consúltalos con tu profesional sanitario." />
+
+    <EditText
+        android:id="@+id/etVerde"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Límite verde (g)"
+        android:inputType="numberDecimal" />
+
+    <EditText
+        android:id="@+id/etRojo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Límite ámbar (g)"
+        android:inputType="numberDecimal" />
+
+    <Button
+        android:id="@+id/btnGuardarUmbrales"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Guardar" />
+
+    <Button
+        android:id="@+id/btnRestaurar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Restaurar valores por defecto" />
 </LinearLayout>

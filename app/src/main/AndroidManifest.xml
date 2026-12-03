@@ -45,7 +45,9 @@
             android:name=".ui.BusquedaActivity"
             android:exported="false" />
 
-
+        <activity
+            android:name=".ui.UmbralesActivity"
+            android:exported="false" />
 
     </application>
 

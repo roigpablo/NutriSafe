@@ -40,6 +40,13 @@
         android:text="Mi perfil" />
 
     <Button
+        android:id="@+id/btnUmbrales"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Umbrales de azúcar" />
+
+    <Button
         android:id="@+id/btnAcerca"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
