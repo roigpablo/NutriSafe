@@ -8,4 +8,13 @@ public class NutrimentosDto {
 
     @SerializedName("sugars_100g")
     public Double azucares100g;
+
+    @SerializedName("proteins_100g")
+    public Double proteinas100g;
+
+    @SerializedName("carbohydrates_100g")
+    public Double carbohidratos100g;
+
+    @SerializedName("fat_100g")
+    public Double grasas100g;
 }
