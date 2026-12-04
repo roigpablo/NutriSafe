@@ -11,6 +11,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -121,6 +122,21 @@ public class ConsultaActivity extends AppCompatActivity {
         }
         int dia = spDia.getSelectedItemPosition();
         int comida = spComida.getSelectedItemPosition();
+
+        Evaluacion evaluacion = viewModel.getEvaluacion().getValue();
+        if (evaluacion != null && evaluacion.nivel == NivelSemaforo.ROJO) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Producto rojo para tu perfil")
+                    .setMessage(evaluacion.motivo + "\n\n¿Añadirlo al plan de todas formas?")
+                    .setPositiveButton("Añadir", (d, w) -> guardarEnPlan(gramos, dia, comida))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+            return;
+        }
+        guardarEnPlan(gramos, dia, comida);
+    }
+
+    private void guardarEnPlan(double gramos, int dia, int comida) {
         if (viewModel.anadirAlPlan(gramos, dia, comida)) {
             Toast.makeText(this, "Añadido al plan: " + Plan.DIAS[dia] + ", "
                     + Plan.COMIDAS[comida].toLowerCase(), Toast.LENGTH_SHORT).show();
@@ -143,8 +159,8 @@ public class ConsultaActivity extends AppCompatActivity {
             return;
         }
         tvNivel.setVisibility(View.VISIBLE);
-        tvNivel.setText(textoNivel(e.nivel));
-        tvNivel.getBackground().mutate().setTint(colorNivel(e.nivel));
+        tvNivel.setText(ColoresSemaforo.texto(e.nivel));
+        tvNivel.getBackground().mutate().setTint(ColoresSemaforo.color(e.nivel));
         tvMotivo.setText(e.motivo);
     }
 
@@ -170,32 +186,6 @@ public class ConsultaActivity extends AppCompatActivity {
                 ? "Ingredientes: " + a.ingredientes : "Ingredientes: sin datos");
 
         Glide.with(this).load(a.imagenUrl).into(ivProducto);
-    }
-
-    private String textoNivel(NivelSemaforo nivel) {
-        switch (nivel) {
-            case ROJO:
-                return "ROJO";
-            case AMBAR:
-                return "ÁMBAR";
-            case VERDE:
-                return "VERDE";
-            default:
-                return "SIN DATOS";
-        }
-    }
-
-    private int colorNivel(NivelSemaforo nivel) {
-        switch (nivel) {
-            case ROJO:
-                return 0xFFD32F2F;
-            case AMBAR:
-                return 0xFFF57C00;
-            case VERDE:
-                return 0xFF2E7D32;
-            default:
-                return 0xFF757575;
-        }
     }
 
     private String formatear(Double valor, String unidad) {
