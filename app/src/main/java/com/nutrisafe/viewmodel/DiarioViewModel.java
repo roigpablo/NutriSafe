@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData;
 import com.nutrisafe.data.local.AppDatabase;
 import com.nutrisafe.data.local.ConsumoDao;
 import com.nutrisafe.data.local.ConsumoDiario;
+import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
 
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ public class DiarioViewModel extends AndroidViewModel {
     private final ConsumoDao dao;
     private final LiveData<List<ConsumoDiario>> consumos;
     private final LiveData<Usuario> perfil;
+    private final LiveData<UmbralUsuario> umbral;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public DiarioViewModel(@NonNull Application application) {
@@ -29,6 +31,7 @@ public class DiarioViewModel extends AndroidViewModel {
         dao = db.consumoDao();
         consumos = dao.observarDia(LocalDate.now().toString());
         perfil = db.usuarioDao().observarPerfil();
+        umbral = db.umbralDao().observar();
     }
 
     public LiveData<List<ConsumoDiario>> getConsumos() {
@@ -37,6 +40,10 @@ public class DiarioViewModel extends AndroidViewModel {
 
     public LiveData<Usuario> getPerfil() {
         return perfil;
+    }
+
+    public LiveData<UmbralUsuario> getUmbral() {
+        return umbral;
     }
 
     public void eliminar(int id) {

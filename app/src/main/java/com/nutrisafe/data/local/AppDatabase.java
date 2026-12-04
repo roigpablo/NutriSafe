@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class,
         ItemPlan.class, CompraMarcada.class},
-        version = 4, exportSchema = false)
+        version = 5, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UsuarioDao usuarioDao();
@@ -69,6 +69,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRACION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `consumo_diario` ADD COLUMN `azucares` REAL NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `umbral_usuario` ADD COLUMN `azucarDiario` REAL NOT NULL DEFAULT 50");
+        }
+    };
+
     private static volatile AppDatabase instancia;
 
     public static AppDatabase getInstance(Context context) {
@@ -79,7 +87,8 @@ public abstract class AppDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     AppDatabase.class,
                                     "nutrisafe.db")
-                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3,
+                                    MIGRACION_3_4, MIGRACION_4_5)
                             .build();
                 }
             }

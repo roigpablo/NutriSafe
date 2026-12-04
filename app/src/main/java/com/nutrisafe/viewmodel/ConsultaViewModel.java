@@ -17,14 +17,12 @@ import com.nutrisafe.data.local.ItemPlan;
 import com.nutrisafe.data.local.PlanDao;
 import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
+import com.nutrisafe.domain.Etiquetas;
 import com.nutrisafe.domain.Evaluacion;
 import com.nutrisafe.domain.Porciones;
 import com.nutrisafe.domain.SemaforoService;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -110,6 +108,7 @@ public class ConsultaViewModel extends AndroidViewModel {
         consumo.proteinas = Porciones.cantidad(a.proteinas100g, gramos);
         consumo.hidratos = Porciones.cantidad(a.carbohidratos100g, gramos);
         consumo.grasas = Porciones.cantidad(a.grasas100g, gramos);
+        consumo.azucares = Porciones.cantidad(a.azucares100g, gramos);
         consumo.fecha = LocalDate.now().toString();
         executor.execute(() -> consumoDao.insertar(consumo));
         return true;
@@ -142,14 +141,7 @@ public class ConsultaViewModel extends AndroidViewModel {
         double verde = t != null ? t.azucarVerde : UmbralUsuario.VERDE_POR_DEFECTO;
         double rojo = t != null ? t.azucarRojo : UmbralUsuario.ROJO_POR_DEFECTO;
         evaluacion.setValue(SemaforoService.evaluar(
-                u.celiaco, u.diabetico, separar(u.alergenos),
+                u.celiaco, u.diabetico, Etiquetas.separar(u.alergenos),
                 a.alergenos, a.trazas, a.ingredientes, a.azucares100g, verde, rojo));
-    }
-
-    private List<String> separar(String csv) {
-        if (csv == null || csv.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return Arrays.asList(csv.split(","));
     }
 }

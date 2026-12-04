@@ -17,20 +17,27 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="16dp"
-        android:text="Azúcares por 100 g de producto. Hasta el primer valor el semáforo es verde, hasta el segundo ámbar y por encima rojo. Son valores orientativos: consúltalos con tu profesional sanitario." />
+        android:text="Los dos primeros valores son por 100 g de producto: hasta el primero el semáforo es verde, hasta el segundo ámbar y por encima rojo. El tercero es tu límite de azúcares al día. Son valores orientativos: consúltalos con tu profesional sanitario." />
 
     <EditText
         android:id="@+id/etVerde"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Límite verde (g)"
+        android:hint="Límite verde por 100 g"
         android:inputType="numberDecimal" />
 
     <EditText
         android:id="@+id/etRojo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Límite ámbar (g)"
+        android:hint="Límite ámbar por 100 g"
+        android:inputType="numberDecimal" />
+
+    <EditText
+        android:id="@+id/etDiario"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Límite de azúcares al día (g)"
         android:inputType="numberDecimal" />
 
     <Button
