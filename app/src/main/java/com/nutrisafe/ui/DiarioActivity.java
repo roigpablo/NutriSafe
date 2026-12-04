@@ -19,8 +19,11 @@ import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.ValueFormatter;
 import com.nutrisafe.R;
 import com.nutrisafe.data.local.ConsumoDiario;
+import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
 import com.nutrisafe.domain.CalculadoraCalorias;
+import com.nutrisafe.domain.Evaluacion;
+import com.nutrisafe.domain.EvaluadorDiario;
 import com.nutrisafe.viewmodel.DiarioViewModel;
 
 import java.util.ArrayList;
@@ -29,13 +32,14 @@ import java.util.List;
 public class DiarioActivity extends AppCompatActivity {
 
     private DiarioViewModel viewModel;
-    private TextView tvResumen, tvVacio, tvAyuda;
+    private TextView tvResumen, tvAlerta, tvVacio, tvAyuda;
     private ProgressBar pbObjetivo;
     private PieChart graficaMacros;
     private ListView lvConsumos;
     private ArrayAdapter<String> adaptador;
     private final List<ConsumoDiario> consumosActuales = new ArrayList<>();
     private Usuario perfilActual;
+    private UmbralUsuario umbralActual;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +47,7 @@ public class DiarioActivity extends AppCompatActivity {
         setContentView(R.layout.activity_diario);
 
         tvResumen = findViewById(R.id.tvResumen);
+        tvAlerta = findViewById(R.id.tvAlerta);
         tvVacio = findViewById(R.id.tvVacio);
         tvAyuda = findViewById(R.id.tvAyuda);
         pbObjetivo = findViewById(R.id.pbObjetivo);
@@ -69,6 +74,10 @@ public class DiarioActivity extends AppCompatActivity {
             perfilActual = perfil;
             actualizar();
         });
+        viewModel.getUmbral().observe(this, umbral -> {
+            umbralActual = umbral;
+            actualizar();
+        });
     }
 
     private void configurarGrafica() {
@@ -87,11 +96,13 @@ public class DiarioActivity extends AppCompatActivity {
         double proteinas = 0;
         double hidratos = 0;
         double grasas = 0;
+        double azucares = 0;
         for (ConsumoDiario c : consumosActuales) {
             kcal += c.kcal;
             proteinas += c.proteinas;
             hidratos += c.hidratos;
             grasas += c.grasas;
+            azucares += c.azucares;
             String nombre = c.nombre != null ? c.nombre : c.codigoBarras;
             adaptador.add(nombre + "\n" + Math.round(c.gramos) + " g · "
                     + Math.round(c.kcal) + " kcal");
@@ -103,6 +114,7 @@ public class DiarioActivity extends AppCompatActivity {
         tvAyuda.setVisibility(vacio ? View.GONE : View.VISIBLE);
 
         mostrarResumen(kcal);
+        mostrarAlerta(azucares);
         mostrarGrafica(proteinas, hidratos, grasas);
     }
 
@@ -118,6 +130,19 @@ public class DiarioActivity extends AppCompatActivity {
         int objetivo = CalculadoraCalorias.calcularMantenimiento(tmb, perfilActual.factorActividad);
         tvResumen.setText(consumidas + " de " + objetivo + " kcal");
         pbObjetivo.setProgress((int) Math.min(100, Math.round(kcal * 100.0 / objetivo)));
+    }
+
+    private void mostrarAlerta(double azucares) {
+        if (perfilActual == null || !perfilActual.diabetico) {
+            tvAlerta.setVisibility(View.GONE);
+            return;
+        }
+        double limite = umbralActual != null
+                ? umbralActual.azucarDiario : UmbralUsuario.DIARIO_POR_DEFECTO;
+        Evaluacion e = EvaluadorDiario.evaluarAzucares(azucares, limite);
+        tvAlerta.setText(e.motivo);
+        tvAlerta.setTextColor(ColoresSemaforo.color(e.nivel));
+        tvAlerta.setVisibility(View.VISIBLE);
     }
 
     private void mostrarGrafica(double proteinas, double hidratos, double grasas) {

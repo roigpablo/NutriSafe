@@ -1,6 +1,7 @@
 package com.nutrisafe.data.local;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
@@ -17,6 +18,9 @@ public class ConsumoDiario {
     public double proteinas;
     public double hidratos;
     public double grasas;
+
+    @ColumnInfo(defaultValue = "0")
+    public double azucares;
 
     @NonNull
     public String fecha = "";   // yyyy-MM-dd

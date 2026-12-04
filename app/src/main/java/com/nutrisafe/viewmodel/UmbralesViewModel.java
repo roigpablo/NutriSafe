@@ -29,10 +29,11 @@ public class UmbralesViewModel extends AndroidViewModel {
         return umbral;
     }
 
-    public void guardar(double verde, double rojo) {
+    public void guardar(double verde, double rojo, double diario) {
         UmbralUsuario nuevo = new UmbralUsuario();
         nuevo.azucarVerde = verde;
         nuevo.azucarRojo = rojo;
+        nuevo.azucarDiario = diario;
         executor.execute(() -> dao.guardar(nuevo));
     }
 
