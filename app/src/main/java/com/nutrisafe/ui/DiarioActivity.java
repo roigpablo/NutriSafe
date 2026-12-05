@@ -34,6 +34,7 @@ import com.nutrisafe.data.local.Usuario;
 import com.nutrisafe.domain.CalculadoraCalorias;
 import com.nutrisafe.domain.Evaluacion;
 import com.nutrisafe.domain.EvaluadorDiario;
+import com.nutrisafe.domain.Objetivos;
 import com.nutrisafe.domain.Semana;
 import com.nutrisafe.viewmodel.DiarioViewModel;
 
@@ -181,7 +182,9 @@ public class DiarioActivity extends AppCompatActivity {
         }
         double tmb = CalculadoraCalorias.calcularTmb(perfilActual.sexo, perfilActual.edad,
                 perfilActual.pesoKg, perfilActual.alturaCm);
-        return CalculadoraCalorias.calcularMantenimiento(tmb, perfilActual.factorActividad);
+        int mantenimiento = CalculadoraCalorias.calcularMantenimiento(tmb,
+                perfilActual.factorActividad);
+        return Objetivos.calorias(mantenimiento, perfilActual.objetivo);
     }
 
     private void mostrarResumen(double kcal) {

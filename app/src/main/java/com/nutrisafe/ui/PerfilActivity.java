@@ -16,14 +16,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.nutrisafe.R;
+import com.nutrisafe.data.local.Alergeno;
+import com.nutrisafe.data.local.Condicion;
 import com.nutrisafe.data.local.Usuario;
-import com.nutrisafe.domain.Alergenos;
 import com.nutrisafe.domain.CalculadoraCalorias;
+import com.nutrisafe.domain.Objetivos;
 import com.nutrisafe.viewmodel.PerfilViewModel;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class PerfilActivity extends AppCompatActivity {
 
@@ -36,10 +41,13 @@ public class PerfilActivity extends AppCompatActivity {
     private EditText etNombre, etEdad, etPeso, etAltura;
     private RadioGroup rgSexo;
     private RadioButton rbHombre, rbMujer;
-    private Spinner spActividad;
-    private CheckBox cbCeliaco, cbDiabetico;
+    private Spinner spActividad, spObjetivo;
     private TextView tvKcal;
-    private final List<CheckBox> checksAlergenos = new ArrayList<>();
+    private LinearLayout llCondiciones, llAlergenos;
+    private final Map<String, CheckBox> checksCondiciones = new LinkedHashMap<>();
+    private final Map<String, CheckBox> checksAlergenos = new LinkedHashMap<>();
+    private final Set<String> condicionesUsuario = new HashSet<>();
+    private final Set<String> alergenosUsuario = new HashSet<>();
     private Usuario perfilActual;
 
     @Override
@@ -55,26 +63,72 @@ public class PerfilActivity extends AppCompatActivity {
         rbHombre = findViewById(R.id.rbHombre);
         rbMujer = findViewById(R.id.rbMujer);
         spActividad = findViewById(R.id.spActividad);
-        cbCeliaco = findViewById(R.id.cbCeliaco);
-        cbDiabetico = findViewById(R.id.cbDiabetico);
+        spObjetivo = findViewById(R.id.spObjetivo);
         tvKcal = findViewById(R.id.tvKcal);
+        llCondiciones = findViewById(R.id.llCondiciones);
+        llAlergenos = findViewById(R.id.llAlergenos);
         Button btnGuardar = findViewById(R.id.btnGuardar);
 
         spActividad.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item, ACTIVIDADES));
-
-        LinearLayout llAlergenos = findViewById(R.id.llAlergenos);
-        for (String nombre : Alergenos.NOMBRES) {
-            CheckBox cb = new CheckBox(this);
-            cb.setText(nombre);
-            llAlergenos.addView(cb);
-            checksAlergenos.add(cb);
-        }
+        spObjetivo.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, Objetivos.NOMBRES));
 
         viewModel = new ViewModelProvider(this).get(PerfilViewModel.class);
+        viewModel.getCondiciones().observe(this, lista -> {
+            List<String> claves = new ArrayList<>();
+            List<String> nombres = new ArrayList<>();
+            for (Condicion c : lista) {
+                claves.add(c.id);
+                nombres.add(c.nombre);
+            }
+            crearCasillas(llCondiciones, checksCondiciones, claves, nombres);
+        });
+        viewModel.getAlergenos().observe(this, lista -> {
+            List<String> claves = new ArrayList<>();
+            List<String> nombres = new ArrayList<>();
+            for (Alergeno a : lista) {
+                claves.add(a.tag);
+                nombres.add(a.nombre);
+            }
+            crearCasillas(llAlergenos, checksAlergenos, claves, nombres);
+        });
+        viewModel.getCondicionesUsuario().observe(this, lista -> {
+            condicionesUsuario.clear();
+            condicionesUsuario.addAll(lista);
+            aplicarSeleccion();
+        });
+        viewModel.getAlergenosUsuario().observe(this, lista -> {
+            alergenosUsuario.clear();
+            alergenosUsuario.addAll(lista);
+            aplicarSeleccion();
+        });
         viewModel.getPerfil().observe(this, this::mostrarPerfil);
 
         btnGuardar.setOnClickListener(v -> guardar());
+    }
+
+    private void crearCasillas(LinearLayout contenedor, Map<String, CheckBox> destino,
+                               List<String> claves, List<String> nombres) {
+        if (!destino.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < claves.size(); i++) {
+            CheckBox casilla = new CheckBox(this);
+            casilla.setText(nombres.get(i));
+            contenedor.addView(casilla);
+            destino.put(claves.get(i), casilla);
+        }
+        aplicarSeleccion();
+    }
+
+    private void aplicarSeleccion() {
+        for (Map.Entry<String, CheckBox> e : checksCondiciones.entrySet()) {
+            e.getValue().setChecked(condicionesUsuario.contains(e.getKey()));
+        }
+        for (Map.Entry<String, CheckBox> e : checksAlergenos.entrySet()) {
+            e.getValue().setChecked(alergenosUsuario.contains(e.getKey()));
+        }
     }
 
     private void mostrarPerfil(Usuario u) {
@@ -93,17 +147,23 @@ public class PerfilActivity extends AppCompatActivity {
                 spActividad.setSelection(i);
             }
         }
-        cbCeliaco.setChecked(u.celiaco);
-        cbDiabetico.setChecked(u.diabetico);
-
-        List<String> guardados = Arrays.asList(u.alergenos.split(","));
-        for (int i = 0; i < checksAlergenos.size(); i++) {
-            checksAlergenos.get(i).setChecked(guardados.contains(Alergenos.TAGS[i]));
-        }
+        spObjetivo.setSelection(u.objetivo);
 
         double tmb = CalculadoraCalorias.calcularTmb(u.sexo, u.edad, u.pesoKg, u.alturaCm);
-        int kcal = CalculadoraCalorias.calcularMantenimiento(tmb, u.factorActividad);
-        tvKcal.setText("Calorías de mantenimiento: " + kcal + " kcal/día");
+        int mantenimiento = CalculadoraCalorias.calcularMantenimiento(tmb, u.factorActividad);
+        int objetivo = Objetivos.calorias(mantenimiento, u.objetivo);
+        tvKcal.setText("Calorías de mantenimiento: " + mantenimiento + " kcal/día"
+                + "\nObjetivo diario: " + objetivo + " kcal/día");
+    }
+
+    private List<String> marcadas(Map<String, CheckBox> casillas) {
+        List<String> resultado = new ArrayList<>();
+        for (Map.Entry<String, CheckBox> e : casillas.entrySet()) {
+            if (e.getValue().isChecked()) {
+                resultado.add(e.getKey());
+            }
+        }
+        return resultado;
     }
 
     private void guardar() {
@@ -126,18 +186,9 @@ public class PerfilActivity extends AppCompatActivity {
         u.pesoKg = peso;
         u.alturaCm = altura;
         u.factorActividad = FACTORES[spActividad.getSelectedItemPosition()];
-        u.celiaco = cbCeliaco.isChecked();
-        u.diabetico = cbDiabetico.isChecked();
+        u.objetivo = spObjetivo.getSelectedItemPosition();
 
-        List<String> marcados = new ArrayList<>();
-        for (int i = 0; i < checksAlergenos.size(); i++) {
-            if (checksAlergenos.get(i).isChecked()) {
-                marcados.add(Alergenos.TAGS[i]);
-            }
-        }
-        u.alergenos = String.join(",", marcados);
-
-        viewModel.guardar(u);
+        viewModel.guardar(u, marcadas(checksCondiciones), marcadas(checksAlergenos));
         Toast.makeText(this, "Perfil guardado", Toast.LENGTH_SHORT).show();
     }
 }

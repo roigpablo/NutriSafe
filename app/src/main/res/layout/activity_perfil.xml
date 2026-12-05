@@ -71,17 +71,31 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp" />
 
-        <CheckBox
-            android:id="@+id/cbCeliaco"
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Celiaquía" />
+            android:layout_marginTop="12dp"
+            android:text="Objetivo"
+            android:textStyle="bold" />
 
-        <CheckBox
-            android:id="@+id/cbDiabetico"
+        <Spinner
+            android:id="@+id/spObjetivo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Diabetes tipo 2" />
+            android:layout_marginTop="12dp"
+            android:text="Condiciones"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/llCondiciones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <TextView
             android:layout_width="wrap_content"
