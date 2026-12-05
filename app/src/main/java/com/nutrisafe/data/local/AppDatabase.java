@@ -10,8 +10,8 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class,
-        ItemPlan.class, CompraMarcada.class},
-        version = 5, exportSchema = false)
+        ItemPlan.class, CompraMarcada.class, ArticuloManual.class},
+        version = 6, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UsuarioDao usuarioDao();
@@ -19,6 +19,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract UmbralDao umbralDao();
     public abstract ConsumoDao consumoDao();
     public abstract PlanDao planDao();
+    public abstract ArticuloManualDao articuloManualDao();
 
     private static final Migration MIGRACION_1_2 = new Migration(1, 2) {
         @Override
@@ -77,6 +78,16 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRACION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `articulo_manual` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`nombre` TEXT NOT NULL, "
+                    + "`comprado` INTEGER NOT NULL)");
+        }
+    };
+
     private static volatile AppDatabase instancia;
 
     public static AppDatabase getInstance(Context context) {
@@ -87,8 +98,8 @@ public abstract class AppDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     AppDatabase.class,
                                     "nutrisafe.db")
-                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3,
-                                    MIGRACION_3_4, MIGRACION_4_5)
+                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4,
+                                    MIGRACION_4_5, MIGRACION_5_6)
                             .build();
                 }
             }
