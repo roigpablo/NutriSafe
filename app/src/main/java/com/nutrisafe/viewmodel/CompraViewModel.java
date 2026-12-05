@@ -7,8 +7,6 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 
-import com.nutrisafe.data.local.Alimento;
-import com.nutrisafe.data.local.AlimentoDao;
 import com.nutrisafe.data.local.AppDatabase;
 import com.nutrisafe.data.local.ArticuloManual;
 import com.nutrisafe.data.local.ArticuloManualDao;
@@ -17,9 +15,6 @@ import com.nutrisafe.data.local.ElementoCompra;
 import com.nutrisafe.data.local.PlanDao;
 import com.nutrisafe.data.local.UmbralUsuario;
 import com.nutrisafe.data.local.Usuario;
-import com.nutrisafe.domain.Etiquetas;
-import com.nutrisafe.domain.NivelSemaforo;
-import com.nutrisafe.domain.SemaforoService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,8 +24,8 @@ import java.util.concurrent.Executors;
 public class CompraViewModel extends AndroidViewModel {
 
     private final PlanDao planDao;
-    private final AlimentoDao alimentoDao;
     private final ArticuloManualDao articuloDao;
+    private final ValoradorProductos valorador;
     private final LiveData<List<ElementoCompra>> compra;
     private final LiveData<List<ArticuloManual>> manuales;
     private final LiveData<Usuario> perfil;
@@ -42,8 +37,8 @@ public class CompraViewModel extends AndroidViewModel {
         super(application);
         AppDatabase db = AppDatabase.getInstance(application);
         planDao = db.planDao();
-        alimentoDao = db.alimentoDao();
         articuloDao = db.articuloManualDao();
+        valorador = new ValoradorProductos(db.alimentoDao());
         compra = planDao.observarCompra();
         manuales = articuloDao.observar();
         perfil = db.usuarioDao().observarPerfil();
@@ -95,7 +90,7 @@ public class CompraViewModel extends AndroidViewModel {
                 String nombre = e.nombre != null ? e.nombre : e.codigoBarras;
                 FilaCompra fila = FilaCompra.deProducto(e.codigoBarras,
                         nombre + " · " + Math.round(e.gramos) + " g", e.comprado,
-                        nivelDe(e, usuario, umbralActual));
+                        valorador.nivel(e.codigoBarras, usuario, umbralActual));
                 (e.comprado ? compradas : pendientes).add(fila);
             }
             for (ArticuloManual a : articulos) {
@@ -110,21 +105,5 @@ public class CompraViewModel extends AndroidViewModel {
             }
             filas.postValue(resultado);
         });
-    }
-
-    private NivelSemaforo nivelDe(ElementoCompra elemento, Usuario usuario, UmbralUsuario umbral) {
-        if (usuario == null) {
-            return NivelSemaforo.GRIS;
-        }
-        Alimento alimento = alimentoDao.buscarPorCodigo(elemento.codigoBarras);
-        if (alimento == null) {
-            return NivelSemaforo.GRIS;
-        }
-        double verde = umbral != null ? umbral.azucarVerde : UmbralUsuario.VERDE_POR_DEFECTO;
-        double rojo = umbral != null ? umbral.azucarRojo : UmbralUsuario.ROJO_POR_DEFECTO;
-        return SemaforoService.evaluar(
-                usuario.celiaco, usuario.diabetico, Etiquetas.separar(usuario.alergenos),
-                alimento.alergenos, alimento.trazas, alimento.ingredientes,
-                alimento.azucares100g, verde, rojo).nivel;
     }
 }
