@@ -20,6 +20,7 @@ import com.nutrisafe.data.local.Alergeno;
 import com.nutrisafe.data.local.Condicion;
 import com.nutrisafe.data.local.Usuario;
 import com.nutrisafe.domain.CalculadoraCalorias;
+import com.nutrisafe.domain.Objetivos;
 import com.nutrisafe.viewmodel.PerfilViewModel;
 
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ public class PerfilActivity extends AppCompatActivity {
     private EditText etNombre, etEdad, etPeso, etAltura;
     private RadioGroup rgSexo;
     private RadioButton rbHombre, rbMujer;
-    private Spinner spActividad;
+    private Spinner spActividad, spObjetivo;
     private TextView tvKcal;
     private LinearLayout llCondiciones, llAlergenos;
     private final Map<String, CheckBox> checksCondiciones = new LinkedHashMap<>();
@@ -62,6 +63,7 @@ public class PerfilActivity extends AppCompatActivity {
         rbHombre = findViewById(R.id.rbHombre);
         rbMujer = findViewById(R.id.rbMujer);
         spActividad = findViewById(R.id.spActividad);
+        spObjetivo = findViewById(R.id.spObjetivo);
         tvKcal = findViewById(R.id.tvKcal);
         llCondiciones = findViewById(R.id.llCondiciones);
         llAlergenos = findViewById(R.id.llAlergenos);
@@ -69,6 +71,8 @@ public class PerfilActivity extends AppCompatActivity {
 
         spActividad.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item, ACTIVIDADES));
+        spObjetivo.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, Objetivos.NOMBRES));
 
         viewModel = new ViewModelProvider(this).get(PerfilViewModel.class);
         viewModel.getCondiciones().observe(this, lista -> {
@@ -143,10 +147,13 @@ public class PerfilActivity extends AppCompatActivity {
                 spActividad.setSelection(i);
             }
         }
+        spObjetivo.setSelection(u.objetivo);
 
         double tmb = CalculadoraCalorias.calcularTmb(u.sexo, u.edad, u.pesoKg, u.alturaCm);
-        int kcal = CalculadoraCalorias.calcularMantenimiento(tmb, u.factorActividad);
-        tvKcal.setText("Calorías de mantenimiento: " + kcal + " kcal/día");
+        int mantenimiento = CalculadoraCalorias.calcularMantenimiento(tmb, u.factorActividad);
+        int objetivo = Objetivos.calorias(mantenimiento, u.objetivo);
+        tvKcal.setText("Calorías de mantenimiento: " + mantenimiento + " kcal/día"
+                + "\nObjetivo diario: " + objetivo + " kcal/día");
     }
 
     private List<String> marcadas(Map<String, CheckBox> casillas) {
@@ -179,6 +186,7 @@ public class PerfilActivity extends AppCompatActivity {
         u.pesoKg = peso;
         u.alturaCm = altura;
         u.factorActividad = FACTORES[spActividad.getSelectedItemPosition()];
+        u.objetivo = spObjetivo.getSelectedItemPosition();
 
         viewModel.guardar(u, marcadas(checksCondiciones), marcadas(checksAlergenos));
         Toast.makeText(this, "Perfil guardado", Toast.LENGTH_SHORT).show();
