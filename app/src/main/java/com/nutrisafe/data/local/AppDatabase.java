@@ -9,9 +9,13 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.nutrisafe.domain.Alergenos;
+import com.nutrisafe.domain.Condiciones;
+
 @Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class,
-        ItemPlan.class, CompraMarcada.class, ArticuloManual.class},
-        version = 6, exportSchema = false)
+        ItemPlan.class, CompraMarcada.class, ArticuloManual.class, Condicion.class,
+        Alergeno.class, UsuarioCondicion.class, UsuarioAlergeno.class},
+        version = 7, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UsuarioDao usuarioDao();
@@ -20,6 +24,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ConsumoDao consumoDao();
     public abstract PlanDao planDao();
     public abstract ArticuloManualDao articuloManualDao();
+    public abstract CatalogoDao catalogoDao();
 
     private static final Migration MIGRACION_1_2 = new Migration(1, 2) {
         @Override
@@ -88,6 +93,61 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRACION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `condicion` ("
+                    + "`id` TEXT NOT NULL, "
+                    + "`nombre` TEXT NOT NULL, "
+                    + "PRIMARY KEY(`id`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `alergeno` ("
+                    + "`tag` TEXT NOT NULL, "
+                    + "`nombre` TEXT NOT NULL, "
+                    + "PRIMARY KEY(`tag`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `usuario_condicion` ("
+                    + "`usuarioId` INTEGER NOT NULL, "
+                    + "`condicionId` TEXT NOT NULL, "
+                    + "PRIMARY KEY(`usuarioId`, `condicionId`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `usuario_alergeno` ("
+                    + "`usuarioId` INTEGER NOT NULL, "
+                    + "`tag` TEXT NOT NULL, "
+                    + "PRIMARY KEY(`usuarioId`, `tag`))");
+
+            precargarCatalogo(db);
+
+            db.execSQL("INSERT OR IGNORE INTO `usuario_condicion` (`usuarioId`, `condicionId`) "
+                            + "SELECT `id`, ? FROM `usuario` WHERE `celiaco` = 1",
+                    new Object[]{Condiciones.CELIAQUIA});
+            db.execSQL("INSERT OR IGNORE INTO `usuario_condicion` (`usuarioId`, `condicionId`) "
+                            + "SELECT `id`, ? FROM `usuario` WHERE `diabetico` = 1",
+                    new Object[]{Condiciones.DIABETES_TIPO_2});
+            for (String tag : Alergenos.TAGS) {
+                db.execSQL("INSERT OR IGNORE INTO `usuario_alergeno` (`usuarioId`, `tag`) "
+                                + "SELECT `id`, ? FROM `usuario` "
+                                + "WHERE instr(',' || `alergenos` || ',', ?) > 0",
+                        new Object[]{tag, "," + tag + ","});
+            }
+        }
+    };
+
+    private static final Callback PRECARGA = new Callback() {
+        @Override
+        public void onCreate(@NonNull SupportSQLiteDatabase db) {
+            precargarCatalogo(db);
+        }
+    };
+
+    private static void precargarCatalogo(SupportSQLiteDatabase db) {
+        for (int i = 0; i < Condiciones.IDS.length; i++) {
+            db.execSQL("INSERT OR IGNORE INTO `condicion` (`id`, `nombre`) VALUES (?, ?)",
+                    new Object[]{Condiciones.IDS[i], Condiciones.NOMBRES[i]});
+        }
+        for (int i = 0; i < Alergenos.TAGS.length; i++) {
+            db.execSQL("INSERT OR IGNORE INTO `alergeno` (`tag`, `nombre`) VALUES (?, ?)",
+                    new Object[]{Alergenos.TAGS[i], Alergenos.NOMBRES[i]});
+        }
+    }
+
     private static volatile AppDatabase instancia;
 
     public static AppDatabase getInstance(Context context) {
@@ -99,7 +159,8 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "nutrisafe.db")
                             .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4,
-                                    MIGRACION_4_5, MIGRACION_5_6)
+                                    MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
+                            .addCallback(PRECARGA)
                             .build();
                 }
             }
