@@ -1,5 +1,6 @@
 package com.nutrisafe.data.local;
 
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
@@ -17,4 +18,7 @@ public class Usuario {
     public boolean celiaco;
     public boolean diabetico;
     public String alergenos = "";   // etiquetas OFF separadas por coma, ej: "en:milk,en:nuts"
+
+    @ColumnInfo(defaultValue = "0")
+    public int objetivo;            // 0 mantener, 1 perder, 2 ganar
 }

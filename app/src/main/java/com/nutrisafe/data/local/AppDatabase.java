@@ -15,7 +15,7 @@ import com.nutrisafe.domain.Condiciones;
 @Database(entities = {Usuario.class, Alimento.class, UmbralUsuario.class, ConsumoDiario.class,
         ItemPlan.class, CompraMarcada.class, ArticuloManual.class, Condicion.class,
         Alergeno.class, UsuarioCondicion.class, UsuarioAlergeno.class},
-        version = 7, exportSchema = false)
+        version = 8, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UsuarioDao usuarioDao();
@@ -130,6 +130,13 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRACION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `usuario` ADD COLUMN `objetivo` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     private static final Callback PRECARGA = new Callback() {
         @Override
         public void onCreate(@NonNull SupportSQLiteDatabase db) {
@@ -159,7 +166,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "nutrisafe.db")
                             .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4,
-                                    MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
+                                    MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
                             .addCallback(PRECARGA)
                             .build();
                 }
