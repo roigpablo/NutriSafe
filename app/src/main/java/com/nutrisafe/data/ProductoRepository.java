@@ -79,6 +79,9 @@ public class ProductoRepository {
         if (dto.nutriments != null) {
             a.kcal100g = dto.nutriments.kcal100g;
             a.azucares100g = dto.nutriments.azucares100g;
+            a.proteinas100g = dto.nutriments.proteinas100g;
+            a.carbohidratos100g = dto.nutriments.carbohidratos100g;
+            a.grasas100g = dto.nutriments.grasas100g;
         }
         a.ultimaActualizacion = System.currentTimeMillis();
         return a;

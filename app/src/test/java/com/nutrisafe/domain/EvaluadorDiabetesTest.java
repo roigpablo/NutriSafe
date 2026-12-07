@@ -35,4 +35,16 @@ public class EvaluadorDiabetesTest {
     public void sinDatosGris() {
         assertEquals(NivelSemaforo.GRIS, EvaluadorDiabetes.evaluar(null).nivel);
     }
+
+    @Test
+    public void umbralesPersonalizadosCambianElNivel() {
+        assertEquals(NivelSemaforo.AMBAR, EvaluadorDiabetes.evaluar(8.0, 3.0, 25.0).nivel);
+        assertEquals(NivelSemaforo.VERDE, EvaluadorDiabetes.evaluar(8.0, 10.0, 25.0).nivel);
+    }
+
+    @Test
+    public void umbralesPersonalizadosAplicanElLimiteRojo() {
+        assertEquals(NivelSemaforo.ROJO, EvaluadorDiabetes.evaluar(15.0, 3.0, 12.0).nivel);
+    }
+
 }

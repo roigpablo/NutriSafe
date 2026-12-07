@@ -2,28 +2,39 @@ package com.nutrisafe.ui;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.nutrisafe.R;
 import com.nutrisafe.data.local.Alimento;
+import com.nutrisafe.domain.Alergenos;
+import com.nutrisafe.domain.Etiquetas;
 import com.nutrisafe.domain.Evaluacion;
 import com.nutrisafe.domain.NivelSemaforo;
+import com.nutrisafe.domain.Plan;
 import com.nutrisafe.viewmodel.ConsultaViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ConsultaActivity extends AppCompatActivity {
 
     public static final String EXTRA_CODIGO = "codigo";
 
     private ConsultaViewModel viewModel;
-    private EditText etCodigo;
+    private EditText etCodigo, etGramos;
+    private Spinner spDia, spComida;
     private ProgressBar pbCargando;
     private TextView tvMensaje, tvNivel, tvMotivo, tvNombre, tvMarca,
             tvNutricion, tvAlergenos, tvTrazas, tvIngredientes;
@@ -36,6 +47,9 @@ public class ConsultaActivity extends AppCompatActivity {
         setContentView(R.layout.activity_consulta);
 
         etCodigo = findViewById(R.id.etCodigo);
+        etGramos = findViewById(R.id.etGramos);
+        spDia = findViewById(R.id.spDia);
+        spComida = findViewById(R.id.spComida);
         pbCargando = findViewById(R.id.pbCargando);
         tvMensaje = findViewById(R.id.tvMensaje);
         llProducto = findViewById(R.id.llProducto);
@@ -48,6 +62,11 @@ public class ConsultaActivity extends AppCompatActivity {
         tvAlergenos = findViewById(R.id.tvAlergenos);
         tvTrazas = findViewById(R.id.tvTrazas);
         tvIngredientes = findViewById(R.id.tvIngredientes);
+
+        spDia.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, Plan.DIAS));
+        spComida.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, Plan.COMIDAS));
 
         viewModel = new ViewModelProvider(this).get(ConsultaViewModel.class);
         viewModel.getAlimento().observe(this, this::mostrarProducto);
@@ -64,11 +83,68 @@ public class ConsultaActivity extends AppCompatActivity {
             }
             viewModel.buscar(codigo);
         });
+        findViewById(R.id.btnAnadir).setOnClickListener(v -> anadirAlDiario());
+        findViewById(R.id.btnAnadirPlan).setOnClickListener(v -> anadirAlPlan());
 
         String codigoRecibido = getIntent().getStringExtra(EXTRA_CODIGO);
         if (codigoRecibido != null && savedInstanceState == null) {
             etCodigo.setText(codigoRecibido);
             viewModel.buscar(codigoRecibido);
+        }
+    }
+
+    private Double leerGramos() {
+        double gramos;
+        try {
+            gramos = Double.parseDouble(etGramos.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Escribe los gramos", Toast.LENGTH_SHORT).show();
+            return null;
+        }
+        if (gramos <= 0 || gramos > 5000) {
+            Toast.makeText(this, "Los gramos deben estar entre 1 y 5000", Toast.LENGTH_SHORT).show();
+            return null;
+        }
+        return gramos;
+    }
+
+    private void anadirAlDiario() {
+        Double gramos = leerGramos();
+        if (gramos == null) {
+            return;
+        }
+        if (viewModel.anadirAlDiario(gramos)) {
+            Toast.makeText(this, "Añadido al diario", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Este producto no tiene dato de energía", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void anadirAlPlan() {
+        Double gramos = leerGramos();
+        if (gramos == null) {
+            return;
+        }
+        int dia = spDia.getSelectedItemPosition();
+        int comida = spComida.getSelectedItemPosition();
+
+        Evaluacion evaluacion = viewModel.getEvaluacion().getValue();
+        if (evaluacion != null && evaluacion.nivel == NivelSemaforo.ROJO) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Producto rojo para tu perfil")
+                    .setMessage(evaluacion.motivo + "\n\n¿Añadirlo al plan de todas formas?")
+                    .setPositiveButton("Añadir", (d, w) -> guardarEnPlan(gramos, dia, comida))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+            return;
+        }
+        guardarEnPlan(gramos, dia, comida);
+    }
+
+    private void guardarEnPlan(double gramos, int dia, int comida) {
+        if (viewModel.anadirAlPlan(gramos, dia, comida)) {
+            Toast.makeText(this, "Añadido al plan: " + Plan.DIAS[dia] + ", "
+                    + Plan.COMIDAS[comida].toLowerCase(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -88,8 +164,8 @@ public class ConsultaActivity extends AppCompatActivity {
             return;
         }
         tvNivel.setVisibility(View.VISIBLE);
-        tvNivel.setText(textoNivel(e.nivel));
-        tvNivel.getBackground().mutate().setTint(colorNivel(e.nivel));
+        tvNivel.setText(ColoresSemaforo.texto(e.nivel));
+        tvNivel.getBackground().mutate().setTint(ColoresSemaforo.color(e.nivel));
         tvMotivo.setText(e.motivo);
     }
 
@@ -103,50 +179,33 @@ public class ConsultaActivity extends AppCompatActivity {
 
         tvNombre.setText(a.nombre != null ? a.nombre : "Sin nombre");
         tvMarca.setText(a.marca != null ? a.marca : "");
-        tvNutricion.setText("Energía: " + formatear(a.kcal100g, "kcal")
-                + "\nAzúcares: " + formatear(a.azucares100g, "g") + " (por 100 g)");
-        tvAlergenos.setText("Alérgenos: " + limpiar(a.alergenos));
-        tvTrazas.setText("Trazas: " + limpiar(a.trazas));
+        tvNutricion.setText("Por 100 g"
+                + "\nEnergía: " + formatear(a.kcal100g, "kcal")
+                + "\nAzúcares: " + formatear(a.azucares100g, "g")
+                + "\nProteínas: " + formatear(a.proteinas100g, "g")
+                + "\nHidratos: " + formatear(a.carbohidratos100g, "g")
+                + "\nGrasas: " + formatear(a.grasas100g, "g"));
+        tvAlergenos.setText("Alérgenos: " + nombresDe(a.alergenos));
+        tvTrazas.setText("Trazas: " + nombresDe(a.trazas));
         tvIngredientes.setText(a.ingredientes != null && !a.ingredientes.isEmpty()
                 ? "Ingredientes: " + a.ingredientes : "Ingredientes: sin datos");
 
         Glide.with(this).load(a.imagenUrl).into(ivProducto);
     }
 
-    private String textoNivel(NivelSemaforo nivel) {
-        switch (nivel) {
-            case ROJO:
-                return "ROJO";
-            case AMBAR:
-                return "ÁMBAR";
-            case VERDE:
-                return "VERDE";
-            default:
-                return "SIN DATOS";
-        }
-    }
-
-    private int colorNivel(NivelSemaforo nivel) {
-        switch (nivel) {
-            case ROJO:
-                return 0xFFD32F2F;
-            case AMBAR:
-                return 0xFFF57C00;
-            case VERDE:
-                return 0xFF2E7D32;
-            default:
-                return 0xFF757575;
-        }
-    }
-
     private String formatear(Double valor, String unidad) {
         return valor == null ? "sin datos" : Math.round(valor * 10) / 10.0 + " " + unidad;
     }
 
-    private String limpiar(String etiquetas) {
-        if (etiquetas == null || etiquetas.isEmpty()) {
+    private String nombresDe(String etiquetas) {
+        List<String> tags = Etiquetas.separar(etiquetas);
+        if (tags.isEmpty()) {
             return "ninguno";
         }
-        return etiquetas.replace("en:", "").replace(",", ", ");
+        List<String> nombres = new ArrayList<>();
+        for (String tag : tags) {
+            nombres.add(Alergenos.nombre(tag));
+        }
+        return String.join(", ", nombres);
     }
 }
