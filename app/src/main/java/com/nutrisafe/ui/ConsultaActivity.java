@@ -18,10 +18,15 @@ import androidx.lifecycle.ViewModelProvider;
 import com.bumptech.glide.Glide;
 import com.nutrisafe.R;
 import com.nutrisafe.data.local.Alimento;
+import com.nutrisafe.domain.Alergenos;
+import com.nutrisafe.domain.Etiquetas;
 import com.nutrisafe.domain.Evaluacion;
 import com.nutrisafe.domain.NivelSemaforo;
 import com.nutrisafe.domain.Plan;
 import com.nutrisafe.viewmodel.ConsultaViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ConsultaActivity extends AppCompatActivity {
 
@@ -180,8 +185,8 @@ public class ConsultaActivity extends AppCompatActivity {
                 + "\nProteínas: " + formatear(a.proteinas100g, "g")
                 + "\nHidratos: " + formatear(a.carbohidratos100g, "g")
                 + "\nGrasas: " + formatear(a.grasas100g, "g"));
-        tvAlergenos.setText("Alérgenos: " + limpiar(a.alergenos));
-        tvTrazas.setText("Trazas: " + limpiar(a.trazas));
+        tvAlergenos.setText("Alérgenos: " + nombresDe(a.alergenos));
+        tvTrazas.setText("Trazas: " + nombresDe(a.trazas));
         tvIngredientes.setText(a.ingredientes != null && !a.ingredientes.isEmpty()
                 ? "Ingredientes: " + a.ingredientes : "Ingredientes: sin datos");
 
@@ -192,10 +197,15 @@ public class ConsultaActivity extends AppCompatActivity {
         return valor == null ? "sin datos" : Math.round(valor * 10) / 10.0 + " " + unidad;
     }
 
-    private String limpiar(String etiquetas) {
-        if (etiquetas == null || etiquetas.isEmpty()) {
+    private String nombresDe(String etiquetas) {
+        List<String> tags = Etiquetas.separar(etiquetas);
+        if (tags.isEmpty()) {
             return "ninguno";
         }
-        return etiquetas.replace("en:", "").replace(",", ", ");
+        List<String> nombres = new ArrayList<>();
+        for (String tag : tags) {
+            nombres.add(Alergenos.nombre(tag));
+        }
+        return String.join(", ", nombres);
     }
 }
